@@ -29,7 +29,7 @@ using namespace eprosima::fastcdr;
 
 #define ELEMENT_NUMBER 50
 
-template <typename T>
+template<typename T>
 class FastCDRSerialization : public ::testing::Test
 {
 public:
@@ -110,13 +110,12 @@ public:
     }
 
     #define GENERATE_SERIALIZERS(TYPE) \
-    bool ucdr_serialize_array(ucdrBuffer & cdr, TYPE * d, size_t size){ return ucdr_serialize_array_ ## TYPE(&cdr, d, \
-                                                                                       size); } \
-    bool ucdr_deserialize_array(ucdrBuffer & cdr, TYPE * d, size_t size){ return ucdr_deserialize_array_ ## TYPE(&cdr, \
-                                                                                         d, \
-                                                                                         size); } \
-    bool ucdr_serialize(ucdrBuffer & cdr, TYPE d){ return ucdr_serialize_ ## TYPE(&cdr, d); } \
-    bool ucdr_deserialize(ucdrBuffer & cdr, TYPE * d){ return ucdr_deserialize_ ## TYPE(&cdr, d); }
+        bool ucdr_serialize_array(ucdrBuffer & cdr, TYPE * d, \
+                size_t size){ return ucdr_serialize_array_ ## TYPE(&cdr, d, size); } \
+        bool ucdr_deserialize_array(ucdrBuffer & cdr, TYPE * d, \
+                size_t size){ return ucdr_deserialize_array_ ## TYPE(&cdr, d, size); } \
+        bool ucdr_serialize(ucdrBuffer & cdr, TYPE d){ return ucdr_serialize_ ## TYPE(&cdr, d); } \
+        bool ucdr_deserialize(ucdrBuffer & cdr, TYPE * d){ return ucdr_deserialize_ ## TYPE(&cdr, d); }
 
     GENERATE_SERIALIZERS(char)
     GENERATE_SERIALIZERS(bool)
