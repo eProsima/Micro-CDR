@@ -17,11 +17,11 @@ permissions:
 jobs:
   build-test-style-cover:
     name: Build, Tests, and Coverage
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
           ref: ${{ github.ref }}
@@ -30,7 +30,7 @@ jobs:
         shell: bash
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential curl python3-pip git uncrustify valgrind
+          sudo apt-get install -y build-essential curl python3-pip git valgrind
           python3 -m pip install --upgrade pip
           python3 -m pip install gcovr
 
@@ -108,8 +108,10 @@ jobs:
 
   uncrustify:
     name: Uncrustify check
-    runs-on: ubuntu-22.04
-    if: ${{ !(github.event_name == 'pull_request') || !contains(github.event.pull_request.labels.*.name, 'conflicts') }}
+    runs-on: ubuntu-24.04
+    if: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'conflicts') }}
     steps:
       - name: Run Uncrustify Linter
         uses: eProsima/eProsima-CI/ubuntu/uncrustify@v0
+        with:
+          file_extensions_grep_args: "-e '\\.c$' -e '\\.h$' -e '\\.cpp$' -e '\\.hpp$'"
