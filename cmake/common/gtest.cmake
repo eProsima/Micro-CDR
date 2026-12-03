@@ -99,9 +99,11 @@ macro(add_gtest test)
         foreach(GTEST_SOURCE_FILE ${GTEST_SOURCES})
             file(STRINGS ${GTEST_SOURCE_FILE} GTEST_NAMES REGEX ^TEST)
 
-            # Search for google value-parameterized tests instantiations
+            # Search for google value-parameterized tests instantiations, including the
+            # GTEST_INSTANTIATE_TEST_MACRO wrapper the tests use to support older gtest versions
             unset(GTEST_INSTANTATIONS) # list of instantiations names
-            file(STRINGS ${GTEST_SOURCE_FILE} GTEST_INSTANTIATION_NAMES REGEX ^INSTANTIATE_TEST_SUITE_P)
+            file(STRINGS ${GTEST_SOURCE_FILE} GTEST_INSTANTIATION_NAMES
+                REGEX "^(INSTANTIATE_TEST_SUITE_P|INSTANTIATE_TEST_CASE_P|GTEST_INSTANTIATE_TEST_MACRO)\\(")
             foreach(GTEST_INSTANTIATION_NAME ${GTEST_INSTANTIATION_NAMES})
                 # Search and append all instantiation names
                 string(REGEX REPLACE ["\) \(,"] ";" GTEST_INSTANTIATION_NAME ${GTEST_INSTANTIATION_NAME})
@@ -116,6 +118,7 @@ macro(add_gtest test)
 
                 list(GET GTEST_NAME 1 GTEST_GROUP_NAME)
                 list(GET GTEST_NAME 3 GTEST_NAME)
+                unset(GTEST_CTEST_NAMES) # ctest entries created for the current test
                 if (GTEST_INSTANTATIONS AND GTEST_TEMPLATE_TEST)
                     # In case is a value-paremetrized test and there are instantiations generate test calls per instantiation
                     # Note the /*. This test will execute all the parameters combinations
@@ -123,25 +126,26 @@ macro(add_gtest test)
                         add_test(NAME ${GTEST_INSTATATION_NAME}.${GTEST_GROUP_NAME}.${GTEST_NAME}
                             COMMAND ${test}
                             --gtest_filter=${GTEST_INSTATATION_NAME}/${GTEST_GROUP_NAME}.${GTEST_NAME}/*)
-                        # Add environment
-                        if(WIN32)
-                            set_property(TEST ${GTEST_INSTATATION_NAME}.${GTEST_GROUP_NAME}.${GTEST_NAME} APPEND PROPERTY ENVIRONMENT "PATH=${WIN_PATH}")
-                        endif()
+                        list(APPEND GTEST_CTEST_NAMES ${GTEST_INSTATATION_NAME}.${GTEST_GROUP_NAME}.${GTEST_NAME})
                     endforeach()
 
                 else()
                     add_test(NAME ${GTEST_GROUP_NAME}.${GTEST_NAME}
                         COMMAND ${test}
                         --gtest_filter=${GTEST_GROUP_NAME}.${GTEST_NAME})
-                    # Add environment
-                    if(WIN32)
-                        set_property(TEST ${GTEST_GROUP_NAME}.${GTEST_NAME} APPEND PROPERTY ENVIRONMENT "PATH=${WIN_PATH}")
-                    endif()
+                    list(APPEND GTEST_CTEST_NAMES ${GTEST_GROUP_NAME}.${GTEST_NAME})
                 endif()
 
-
-                foreach(property ${GTEST_ENVIRONMENTS})
-                    set_property(TEST ${GTEST_GROUP_NAME}.${GTEST_NAME} APPEND PROPERTY ENVIRONMENT "${property}")
+                foreach(GTEST_CTEST_NAME ${GTEST_CTEST_NAMES})
+                    # gtest exits successfully when the filter selects no test: make that a failure
+                    set_property(TEST ${GTEST_CTEST_NAME} PROPERTY FAIL_REGULAR_EXPRESSION "Running 0 tests")
+                    # Add environment
+                    if(WIN32)
+                        set_property(TEST ${GTEST_CTEST_NAME} APPEND PROPERTY ENVIRONMENT "PATH=${WIN_PATH}")
+                    endif()
+                    foreach(property ${GTEST_ENVIRONMENTS})
+                        set_property(TEST ${GTEST_CTEST_NAME} APPEND PROPERTY ENVIRONMENT "${property}")
+                    endforeach()
                 endforeach()
             endforeach()
         endforeach()
