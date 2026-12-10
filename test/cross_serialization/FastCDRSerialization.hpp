@@ -19,7 +19,6 @@
 #include <ucdr/microcdr.h>
 
 #include <fastcdr/Cdr.h>
-#include <fastcdr/FastCdr.h>
 #include <fastcdr/exceptions/Exception.h>
 
 #include <functional>
